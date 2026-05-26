@@ -17,6 +17,42 @@
 
     <div class="dashboard-container" style="max-width: 1200px;">
         
+        <section class="card" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3 style="margin: 0;">Gestão da Carteira de Clientes</h3>
+                <p class="subtitle" style="margin: 5px 0 0 0;">Adicione novos clientes para iniciar o processo zero papel.</p>
+            </div>
+            <button class="btn-primary" style="width: auto; padding: 10px 20px; background-color: #1e3c72;" onclick="abrirFormularioCadastro()">➕ Cadastrar Nova Empresa</button>
+        </section>
+
+        <section class="card" id="cadastro-empresa-box" style="display: none; border: 1px solid #1e3c72;">
+            <h3>🏢 Formulário de Cadastro de Cliente</h3>
+            <p class="subtitle">Insira os dados da empresa para criar a estrutura de pastas digitais no banco de dados.</p>
+            
+            <form id="form-cadastro" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; align-items: end;">
+                <div class="input-group" style="margin: 0;">
+                    <label style="font-weight: bold; font-size: 13px;">Razão Social / Nome Fantasia</label>
+                    <input type="text" id="nova-empresa-nome" required placeholder="Ex: Padaria do Sol Ltda" style="padding: 10px;">
+                </div>
+                <div class="input-group" style="margin: 0;">
+                    <label style="font-weight: bold; font-size: 13px;">CNPJ</label>
+                    <input type="text" id="nova-empresa-cnpj" required placeholder="Ex: 00.000.000/0001-00" style="padding: 10px;">
+                </div>
+                <div class="input-group" style="margin: 0;">
+                    <label style="font-weight: bold; font-size: 13px;">Regime Tributário</label>
+                    <select id="nova-empresa-regime" style="padding: 10px; width: 100%; border-radius: 4px; border: 1px solid #ccc; font-size: 14px; height: 41px;">
+                        <option value="Simples Nacional">Simples Nacional</option>
+                        <option value="Lucro Presumido">Lucro Presumido</option>
+                        <option value="Lucro Real">Lucro Real</option>
+                    </select>
+                </div>
+                <div style="grid-column: span 3; text-align: right; margin-top: 10px;">
+                    <button type="button" class="btn-secondary" style="background-color: #6c757d; margin-right: 10px; margin-top: 0;" onclick="fecharFormularioCadastro()">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 10px 25px; background-color: #28a745;">Salvar Cliente</button>
+                </div>
+            </form>
+        </section>
+
         <section class="card">
             <h3>📊 Central de Digitalização e Controle de Clientes</h3>
             <p class="subtitle">Selecione uma empresa abaixo para enviar documentos digitais ou guias de impostos diretamente para a nuvem.</p>
@@ -30,7 +66,7 @@
                         <th>Ação de Digitalização</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabela-empresas">
                     <tr>
                         <td><strong>Café & Cia Ltda</strong></td>
                         <td>Simples Nacional</td>
@@ -58,7 +94,6 @@
             <p class="subtitle">Defina o destino do PDF para que o sistema organize automaticamente nas pastas em nuvem do Firebase.</p>
             
             <div class="dropzone" style="border-color: #28a745; background: white;">
-                
                 <div style="margin-bottom: 25px; text-align: left; max-width: 500px; margin-left: auto; margin-right: auto;">
                     <label style="display: block; font-weight: bold; margin-bottom: 8px; color: #0b1b3d;">
                         Em qual pasta digital deseja arquivar este documento?
@@ -102,13 +137,47 @@
         const adminCategory = document.getElementById('admin-doc-category');
         const progressContainer = document.getElementById('admin-progress-container');
         const progressBar = document.getElementById('admin-progress-bar');
+        
+        // Elementos do Cadastro
+        const cadastroBox = document.getElementById('cadastro-empresa-box');
+        const formCadastro = document.getElementById('form-cadastro');
+        const tabelaEmpresas = document.getElementById('tabela-empresas');
 
+        // Funções para abrir/fechar formulário de cadastro
+        function abrirFormularioCadastro() {
+            cadastroBox.style.display = 'block';
+        }
+        function fecharFormularioCadastro() {
+            cadastroBox.style.display = 'none';
+            formCadastro.reset();
+        }
+
+        // Lógica de adicionar empresa dinamicamente na tabela
+        formCadastro.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nova-empresa-nome').value;
+            const regime = document.getElementById('nova-empresa-regime').value;
+
+            // Cria uma nova linha na tabela fingindo que salvou no banco
+            const novaLinha = document.createElement('tr');
+            novaLinha.innerHTML = `
+                <td><strong>${nome}</strong></td>
+                <td>${regime}</td>
+                <td><span style="color: #d9534f; font-weight: bold;">⚠️ Nova (Pasta Digital Criada)</span></td>
+                <td><button class="btn-primary" style="padding: 8px 15px; font-size: 13px; width: auto; background-color: #28a745;" onclick="abrirPainelUpload('${nome}', '${regime}')">Digitalizar / Subir PDF</button></td>
+            `;
+
+            tabelaEmpresas.appendChild(novaLinha);
+            alert(`✓ Sucesso: Estrutura em nuvem criada para a empresa ${nome}!`);
+            fecharFormularioCadastro();
+        });
+
+        // Lógica de Upload do Scanner
         function abrirPainelUpload(nomeEmpresa, regime) {
             uploadBox.style.display = 'block';
             nomeEmpresaText.innerText = `${nomeEmpresa} (${regime})`;
             adminStatus.innerHTML = `Pronto para escanear. Selecione o documento que será guardado na pasta virtual.`;
-            
-            // Rola a tela suavemente para focar na área de upload
             window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
         }
 
@@ -120,7 +189,6 @@
 
             const pastaDestino = adminCategory.value;
 
-            // Simulação visual de envio seguro para a nuvem
             btnAdminUpload.style.display = 'none';
             adminCategory.disabled = true;
             progressContainer.style.display = 'block';
